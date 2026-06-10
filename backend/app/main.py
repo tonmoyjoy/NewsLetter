@@ -56,6 +56,11 @@ def root():
 def health():
     return {"status": "healthy"}
 
+
+@app.get("/favicon.ico")
+def favicon():
+    return Response(status_code=204)
+
 @app.post("/api/bootstrap")
 def bootstrap(db: Session = Depends(get_db)):
     ingest = ingest_articles(db)
