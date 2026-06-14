@@ -1,0 +1,75 @@
+# Your AI Newsletter Platform: A Simple Guide & Roadmap
+
+Don't worry if this feels overwhelming at first! Let's break down exactly what this project is, how it works, and what you need to do to make it your own.
+
+## 1. What exactly is this project?
+Think of this project as a **robot assistant** for running a professional newsletter business. 
+Instead of you manually searching for news, reading it, summarizing it, and writing an email, this app does it all for you.
+- It constantly checks websites (like tech blogs or news sites) for new articles.
+- It uses AI (Google Gemini) to read the articles, write short summaries, and figure out what category they belong to.
+- It puts the best articles together into a beautiful email.
+- It sends that email to your subscribers and even tracks who opens it and clicks the links!
+- If you want to charge money for your newsletter, it handles payments via Stripe.
+
+## 2. How is it built? (The Frontend & Backend)
+The app is split into two halves:
+- **The Backend (FastAPI - Python)**: This is the brain. It runs invisibly in the background. It talks to the AI, talks to the database, reads the news feeds, and sends the emails.
+- **The Frontend (Next.js - React)**: This is the face of your app. It's the dashboard you see when you go to `localhost:3000`. You use this dashboard to click buttons that tell the backend what to do (like "Send an email today" or "Show me my subscribers").
+
+## 3. What has already been done for you?
+The hardest parts are completely finished! The code inside this folder already knows how to do everything mentioned above. You do **not** need to write the complex code to connect to the AI, or write the logic to send emails, or build the database. It is a fully functioning system.
+
+## 4. What is left for you to do? (Your Roadmap)
+
+### Step 1: Connect Your Accounts (API Keys)
+Right now, the app is running in "dummy mode" because it doesn't have your passwords to third-party services.
+- **File to edit**: `backend/.env`
+- **What to do**: Open this file. You will see blank spots for things like `GEMINI_API_KEY`, `STRIPE_SECRET_KEY`, and `RESEND_API_KEY`. You need to go to those websites (Google AI Studio, Stripe, Resend), create free accounts, copy your unique secret keys, and paste them into this file. This wakes up the real AI and email services.
+
+### Step 2: Tell It What News To Read
+Right now, the app is programmed to pull news from 5 default sources. You want it to read the news *you* care about.
+- **File to edit**: `backend/app/core/sources.py`
+- **What to do**: Open this file. You will see a list of websites like Hacker News, TechCrunch, and some Google News links. Delete the ones you don't care about, and paste in the "RSS feed" links for the blogs or websites you actually want your newsletter to cover.
+
+### Step 3: Make the Website Look Like Yours
+Right now, the website says "SignalStack • AI Newsletter Platform". You need to change that to the name of your actual newsletter.
+- **File to edit**: `frontend/app/page.tsx`
+- **What to do**: Open this file and look closely at the text. On line 121, you'll see `SignalStack`. Delete that and type in your newsletter's name.
+- **File to edit**: `frontend/app/globals.css`
+- **What to do**: This file controls the colors and fonts. 
+
+### Step 4: Customize the Email Design
+- **File to edit**: `backend/app/services/newsletter_builder.py` 
+- **What to do**: Look for the HTML code in this file to tweak the layout of the emails that get sent out.
+
+### Step 5: Launch It To The World
+- **Files to edit**: `backend/.env` and `frontend/.env.local`
+- **What to do**: Connect a real cloud database and host your code on Vercel/Render so the whole internet can see it!
+
+---
+
+## 5. Frequently Asked Questions (FAQ)
+
+### Is it automated to fetch news every few minutes?
+Yes, the fetching is 100% automated, but it does **not** fetch every few minutes right now. 
+Because newsletters are usually sent out once a day, the robot is scheduled to wake up exactly at **9:00 AM every day**, fetch the news, summarize it, and email it to your subscribers. It also has a weekly recap scheduled for **Fridays at 11:00 AM**. 
+
+If you *want* it to fetch news every few minutes instead, you can easily change this! Just open the file `backend/app/services/scheduler.py` and you'll see where the times are set. Additionally, whenever you click the "Bootstrap pipeline" button on your frontend dashboard, it instantly forces a manual fetch right then and there.
+
+### How is the scraping part working right now? Is it really working?
+Yes, it is really working! But it doesn't use a "web scraper" that clicks around on websites. Instead, it reads **RSS feeds**. 
+An RSS feed is a special hidden page that almost all news websites provide. Instead of showing a pretty webpage with images and ads, an RSS feed provides pure text (titles, links, and short descriptions of recent articles) specifically meant for robots to read. The code uses a tool called `feedparser` to download this text. It is highly reliable because websites format these feeds perfectly for code to understand.
+
+### Can I do the scraping part better?
+Yes! Right now, the code only grabs the "short summary" or "description" that the website provides inside its RSS feed, and passes *that* to Google Gemini to write an insight. 
+If you wanted to make it better (but a bit more complicated), you could write code that takes the link from the RSS feed, visits the actual website page, downloads the **full** article text, strips away the ads/menus, and gives the *entire* article to Gemini. This would make your AI summaries much deeper and more accurate.
+
+### What do you mean by changing the RSS feeds? How is it working right now?
+Right now, if you open `backend/app/core/sources.py`, you will see exactly how things are currently working. The code has a list of 5 hardcoded links:
+1. Hacker News (Global Tech)
+2. TechCrunch (AI News)
+3. Google News Search for "AI tools"
+4. Google News Search for "world news"
+5. Google News Search for "Bangladesh news"
+
+Every day, your robot goes to those 5 links and downloads the news. If you want to start a newsletter about "Dogs", those 5 links are useless to you. You would need to open `sources.py`, delete those 5 links, and replace them with the RSS feed links for popular Dog magazines or Pet blogs.
