@@ -9,7 +9,7 @@ from app.core.config import settings
 from app.db import Base, engine, get_db
 from app.models.article import Article
 from app.models.user import User
-from app.models.preference import Preference
+from app.models.preference import UserPreference
 from app.models.subscriber import Subscriber
 from app.models.newsletter import Newsletter, NewsletterDelivery
 from app.models.stripe_subscription import StripeSubscription
@@ -18,6 +18,7 @@ from app.routes.subscribers import router as subscribers_router
 from app.routes.newsletters import router as newsletters_router
 from app.routes.analytics import router as analytics_router
 from app.routes.stripe import router as stripe_router
+from app.routes.preferences import router as preferences_router
 from app.services.scheduler import start_scheduler
 from app.services.pipeline import ingest_articles, process_articles, send_issue_to_subscribers
 from app.services.email_service import send_email
@@ -39,6 +40,7 @@ app.include_router(subscribers_router)
 app.include_router(newsletters_router)
 app.include_router(analytics_router)
 app.include_router(stripe_router)
+app.include_router(preferences_router)
 
 PIXEL_BYTES = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO4K3N4AAAAASUVORK5CYII="

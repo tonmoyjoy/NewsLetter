@@ -1,2 +1,9 @@
+# Backend Start Script
+# Note: Ensure you have activated your virtual environment if applicable.
 cd backend
-python -m uvicorn app.main:app --reload
+..\.venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
+
+# Frontend Start Script
+# Open a new terminal window for this.
+cd frontend
+npm run dev

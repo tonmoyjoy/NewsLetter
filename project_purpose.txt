@@ -1,0 +1,27 @@
+# AI Newsletter Platform - Project Purpose
+
+## 1. The Core Purpose
+The AI Newsletter Platform acts as a fully automated "robot assistant" designed to operate a professional, personalized newsletter business. Its primary goal is to eliminate the manual labor involved in curating, summarizing, and distributing daily or weekly news digests. 
+
+Instead of humans spending hours scouring the web and drafting emails, this platform automates the entire pipeline: 
+- It ingests raw news from trusted RSS feeds across the web.
+- It leverages artificial intelligence (Google Gemini) to analyze, summarize, and categorize each article.
+- It beautifully packages these AI-generated insights into tailored email newsletters.
+- It distributes these emails to subscribers, tracking their engagement (opens and clicks).
+- It handles monetization out-of-the-box via Stripe for premium subscriber tiers.
+
+## 2. Key Features and Capabilities
+- **Automated Ingestion (RSS)**: Safely and reliably downloads pure text data from predefined news websites, bypassing the need for brittle web scrapers.
+- **AI-Powered Summarization & Insights**: Connects to Large Language Models to generate short, punchy summaries and extract key insights from complex articles.
+- **Smart Filtering & Classification**: Automatically tags articles with specific topics, extracts keywords, and scores trusted publisher sources before the AI even touches them.
+- **Advanced Clustering**: Uses machine learning (K-Means) to group highly similar articles together so readers aren't bombarded with the same story from five different outlets.
+- **Deep Personalization**: Allows users to explicitly define their preferences via a modern frontend dashboard. They can choose specific topics, boost certain keywords, block uninteresting subjects, and even set their exact preferred delivery schedule (e.g., "Every 2 hours at 08:00").
+- **Analytics & Tracking**: Embedded tracking pixels and specialized URL routers track precisely how many users open the email and click on outbound links.
+
+## 3. Technology Stack & Architecture
+The system is divided into two distinct halves:
+- **The Backend (The Brain)**: Built with Python, FastAPI, and SQLAlchemy. It runs invisibly on a server, orchestrating scheduled background jobs, talking to the Google Gemini API, managing the database (SQLite for local testing, PostgreSQL for production), and interacting with Resend to blast out emails.
+- **The Frontend (The Face)**: Built with React, Next.js, and styled with a sleek "glassmorphism" aesthetic. It serves as the user-facing dashboard where subscribers can manage their preferences, view an editorial feed of curated news, and upgrade to premium plans.
+
+## 4. Current Status
+The project is currently a highly functional prototype and MVP scaffold. The foundational architecture for data pipelines, AI integrations, UI components, and database models has been completed. The next major phases will focus on transitioning to a production-ready PostgreSQL database and deploying the stack to a live cloud environment.

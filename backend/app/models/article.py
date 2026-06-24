@@ -19,5 +19,14 @@ class Article(Base):
     score = Column(Float, nullable=False, default=0.0)
     embedding_json = Column(Text, nullable=True)
     cluster_id = Column(Integer, nullable=True)
+    
+    # Classification fields
+    detected_topics = Column(Text, nullable=True)
+    detected_keywords = Column(Text, nullable=True)
+    language = Column(String(10), nullable=False, default="en")
+    processing_status = Column(String(50), nullable=False, default="pending")
+    summary_status = Column(String(50), nullable=False, default="pending")
+    source_score = Column(Float, nullable=False, default=1.0)
+    
     is_processed = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

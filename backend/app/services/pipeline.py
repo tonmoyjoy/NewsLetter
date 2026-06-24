@@ -17,6 +17,8 @@ from app.services.newsletter_builder import build_newsletter_html, build_newslet
 from app.services.email_service import send_email
 from app.utils.deduplicate import is_duplicate
 
+from app.services.classification import classify_article
+
 def ingest_articles(db: Session) -> dict:
     fetched = fetch_feed_items()
     existing = db.query(Article).all()
@@ -26,6 +28,8 @@ def ingest_articles(db: Session) -> dict:
         if is_duplicate(existing, item["title"], item["url"]):
             continue
 
+        classification = classify_article(item["title"], item.get("content", ""), item["source_name"])
+
         article = Article(
             title=item["title"],
             url=item["url"],
@@ -34,7 +38,13 @@ def ingest_articles(db: Session) -> dict:
             category=item["category"],
             content=item.get("content", ""),
             published_at=item.get("published_at"),
-            score=rank_article(item),
+            score=rank_article(item) * classification.get("source_score", 1.0),
+            detected_topics=classification["detected_topics"],
+            detected_keywords=classification["detected_keywords"],
+            language=classification["language"],
+            source_score=classification["source_score"],
+            processing_status=classification["processing_status"],
+            summary_status=classification["summary_status"]
         )
         db.add(article)
         existing.append(article)

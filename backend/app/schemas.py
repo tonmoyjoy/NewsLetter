@@ -2,9 +2,24 @@ from pydantic import BaseModel, EmailStr, Field
 from typing import List, Optional
 from datetime import datetime
 
-class PreferenceIn(BaseModel):
-    topic: str
+class UserPreferenceIn(BaseModel):
+    topics: List[str] = Field(default_factory=list)
+    include_keywords: List[str] = Field(default_factory=list)
+    exclude_keywords: List[str] = Field(default_factory=list)
+    preferred_sources: List[str] = Field(default_factory=list)
+    frequency: str = "daily"
+    preferred_time: str = "08:00"
+    delivery_email_enabled: bool = True
+    delivery_dashboard_enabled: bool = True
 
+class UserPreferenceOut(UserPreferenceIn):
+    id: int
+    user_id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
 class SubscriberCreate(BaseModel):
     email: EmailStr
     full_name: Optional[str] = None
@@ -33,6 +48,14 @@ class ArticleOut(BaseModel):
     score: float
     cluster_id: Optional[int] = None
     published_at: Optional[datetime] = None
+    
+    # Classification fields
+    detected_topics: Optional[str] = None
+    detected_keywords: Optional[str] = None
+    language: str
+    processing_status: str
+    summary_status: str
+    source_score: float
 
     class Config:
         from_attributes = True
