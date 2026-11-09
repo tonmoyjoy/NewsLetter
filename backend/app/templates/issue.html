@@ -1,0 +1,62 @@
+{% extends "_layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block preheader %}
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{ intro[:140] }}</div>
+{% endblock %}
+{% block header %}
+<h1 style="margin:10px 0 4px;font-size:26px;line-height:1.25;color:#ffffff;">{{ title }}</h1>
+<div style="font-size:13px;color:#cbd5e1;">{{ issue_date }}{% if edition.premium %} · Premium{% endif %}</div>
+{% endblock %}
+{% block body %}
+<p style="margin:20px 0 8px;font-size:16px;line-height:1.65;color:#374151;">
+  {% if greeting_name %}Hi {{ greeting_name }}, {% endif %}{{ intro }}
+</p>
+
+{% for item in items %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #e5e7eb;margin-top:16px;">
+  <tr>
+    <td style="padding-top:18px;">
+      <div style="font-size:11px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#2563eb;">{{ item.a.category }} · {{ item.a.source_name }}</div>
+      <h2 style="margin:6px 0 8px;font-size:19px;line-height:1.35;">
+        <a href="{{ item.href }}" style="color:#111827;text-decoration:none;">{{ item.a.headline or item.a.title }}</a>
+      </h2>
+      <p style="margin:0 0 8px;font-size:15px;line-height:1.65;color:#374151;">{{ item.a.summary }}</p>
+      {% if edition.show_insight and item.a.insight %}
+      <p style="margin:0 0 8px;font-size:15px;line-height:1.65;color:#111827;"><strong>Why it matters:</strong> {{ item.a.insight }}</p>
+      {% endif %}
+      <a href="{{ item.href }}" style="font-size:14px;color:#2563eb;font-weight:bold;">Read the full story &rarr;</a>
+    </td>
+  </tr>
+</table>
+{% if loop.index == 3 and sponsor %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;background:#eef2ff;border-radius:12px;">
+  <tr>
+    <td style="padding:16px 18px;">
+      <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#4f46e5;font-weight:bold;">Sponsored</div>
+      <p style="margin:6px 0 6px;font-size:15px;line-height:1.6;color:#1e1b4b;"><strong>{{ sponsor.name }}</strong> — {{ sponsor.text }}</p>
+      <a href="{{ sponsor.url }}" style="font-size:14px;color:#4f46e5;font-weight:bold;">Learn more &rarr;</a>
+    </td>
+  </tr>
+</table>
+{% endif %}
+{% endfor %}
+
+{% if not edition.premium %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px;background:#0f172a;border-radius:12px;">
+  <tr>
+    <td style="padding:20px 22px;color:#e5e7eb;">
+      <div style="font-size:17px;font-weight:bold;color:#ffffff;">Get the daily Premium Brief</div>
+      <p style="margin:6px 0 14px;font-size:14px;line-height:1.6;">Every morning: 10 stories with "why it matters" analysis, tuned to your topics. No ads.</p>
+      <a href="{{ upgrade_url }}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 18px;border-radius:8px;font-size:14px;">Upgrade to Premium</a>
+    </td>
+  </tr>
+</table>
+{% endif %}
+{% if open_pixel %}<img src="{{ open_pixel }}" width="1" height="1" alt="" style="display:block;border:0;width:1px;height:1px;">{% endif %}
+{% endblock %}
+{% block footer %}
+You're receiving this because you subscribed to {{ site_name }}.<br>
+<a href="{{ preferences_url }}" style="color:#6b7280;">Update topics</a>
+{% if edition.premium %} · <a href="{{ billing_portal_url }}" style="color:#6b7280;">Manage subscription</a>{% endif %}
+ · <a href="{{ unsubscribe_url }}" style="color:#6b7280;">Unsubscribe</a>
+{% endblock %}

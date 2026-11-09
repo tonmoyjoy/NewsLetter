@@ -1,0 +1,26 @@
+{{ title }}
+{{ edition.label }} · {{ issue_date }}
+
+{% if greeting_name %}Hi {{ greeting_name }}, {% endif %}{{ intro }}
+
+{% for item in items %}
+[{{ item.a.category }}] {{ item.a.headline or item.a.title }}
+{{ item.a.summary }}
+{% if edition.show_insight and item.a.insight %}Why it matters: {{ item.a.insight }}
+{% endif %}
+Read: {{ item.href }}
+
+{% if loop.index == 3 and sponsor %}
+SPONSORED — {{ sponsor.name }}: {{ sponsor.text }} {{ sponsor.url }}
+
+{% endif %}
+{% endfor %}
+{% if not edition.premium %}
+Get the daily Premium Brief (no ads, with analysis): {{ upgrade_url }}
+{% endif %}
+--
+Update topics: {{ preferences_url }}
+{% if edition.premium %}Manage subscription: {{ billing_portal_url }}
+{% endif %}
+Unsubscribe: {{ unsubscribe_url }}
+{{ company_name }}{% if company_address %} · {{ company_address }}{% endif %}

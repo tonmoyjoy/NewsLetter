@@ -1,0 +1,27 @@
+# SITE_ADDRESS = your domain (e.g. news.trivoradev.com) → automatic HTTPS via Let's Encrypt.
+# Leave it as ":80" to run on plain HTTP by IP until you have a domain.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+
+	@backend path /api/* /t/* /u/* /health /health/ready
+	handle @backend {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

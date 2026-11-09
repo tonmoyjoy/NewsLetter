@@ -1,57 +1,125 @@
-from pydantic import BaseModel, EmailStr, Field
-from typing import List, Optional
-from datetime import datetime
+from __future__ import annotations
 
-class PreferenceIn(BaseModel):
-    topic: str
+from datetime import date, datetime
 
-class SubscriberCreate(BaseModel):
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+
+class SubscribeIn(BaseModel):
     email: EmailStr
-    full_name: Optional[str] = None
-    topics: List[str] = Field(default_factory=lambda: ["AI", "GLOBAL", "BD"])
-    is_premium: bool = False
+    full_name: str | None = Field(default=None, max_length=200)
+    topics: list[str] = Field(default_factory=list, max_length=10)
+    # Honeypot: real users never see or fill this field.
+    website: str | None = Field(default=None, max_length=200)
 
-class SubscriberOut(BaseModel):
-    id: int
-    email: EmailStr
-    full_name: Optional[str] = None
-    topics_csv: str
+
+class MessageOut(BaseModel):
+    message: str
+
+
+class TokenIn(BaseModel):
+    token: str = Field(min_length=10, max_length=500)
+
+
+class PreferencesIn(TokenIn):
+    topics: list[str] = Field(max_length=10)
+
+
+class PreferencesOut(BaseModel):
+    email: str
+    topics: list[str]
     is_premium: bool
 
-    class Config:
-        from_attributes = True
+
+class CheckoutIn(BaseModel):
+    email: EmailStr
+
+
+class CheckoutOut(BaseModel):
+    url: str
+
+
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=200)
+
+
+class PublicConfigOut(BaseModel):
+    site_name: str
+    tagline: str
+    premium_price_label: str
+    billing_enabled: bool
+    topics: list[str]
+
+
+class PublicArticleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    headline: str | None
+    title: str
+    category: str
+    source_name: str
+
 
 class ArticleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     id: int
     title: str
+    headline: str | None
     url: str
     source_name: str
     category: str
-    summary: Optional[str] = None
-    insight: Optional[str] = None
-    headline: Optional[str] = None
+    summary: str | None
+    insight: str | None
     score: float
-    cluster_id: Optional[int] = None
-    published_at: Optional[datetime] = None
+    cluster_id: int | None
+    ai_generated: bool
+    published_at: datetime | None
+    created_at: datetime
 
-    class Config:
-        from_attributes = True
 
-class NewsletterCreateRequest(BaseModel):
-    issue_type: str = "daily"
-    limit: int = 12
-
-class NewsletterOut(BaseModel):
+class SubscriberOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     id: int
-    issue_type: str
+    email: str
+    full_name: str | None
+    topics: list[str]
+    status: str
+    is_premium: bool
+    source: str
+    created_at: datetime
+
+
+class IssueOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    edition: str
+    issue_date: date
     title: str
     subject: str
-    html_content: str
+    status: str
+    recipients_count: int
+    created_at: datetime
+    sent_at: datetime | None
 
-    class Config:
-        from_attributes = True
 
-class StripeCheckoutRequest(BaseModel):
+class IssueStatsOut(IssueOut):
+    sent: int = 0
+    failed: int = 0
+    opened: int = 0
+    clicked: int = 0
+
+
+class BuildIssueIn(BaseModel):
+    edition: str
+
+
+class TestSendIn(BaseModel):
     email: EmailStr
-    success_url: Optional[str] = None
-    cancel_url: Optional[str] = None
+
+
+class Page[T](BaseModel):
+    items: list[T]
+    total: int
+    page: int
+    page_size: int

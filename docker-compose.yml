@@ -1,25 +1,84 @@
-version: "3.9"
+# Production stack for one VPS:  cp .env.example .env  →  edit  →  docker compose up -d --build
+# Only Caddy is exposed (80/443). Postgres, API and frontend live on the private network.
+
+x-backend: &backend
+  build: ./backend
+  image: signalstack-backend
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql+psycopg://signalstack:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/signalstack
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
 
 services:
-  backend:
-    build: ./backend
-    ports:
-      - "8000:8000"
+  db:
+    image: postgres:17-alpine
     environment:
-      DATABASE_URL: sqlite:///./newsletter.db
-      APP_BASE_URL: http://localhost:8000
-      FRONTEND_BASE_URL: http://localhost:3000
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
-      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-models/text-embedding-004}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
-      EMAIL_FROM: ${EMAIL_FROM:-Newsletter <newsletter@yourdomain.com>}
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
-      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
-      STRIPE_PRICE_ID: ${STRIPE_PRICE_ID:-}
+      POSTGRES_DB: signalstack
+      POSTGRES_USER: signalstack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
-      - backend_data:/app
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U signalstack -d signalstack"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    healthcheck:
+      disable: true
+
+  scheduler:
+    <<: *backend
+    command: ["python", "-m", "app.scheduler"]
+    healthcheck:
+      disable: true
+    deploy:
+      replicas: 1  # exactly one, or scheduled jobs run twice
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - frontend
+    restart: unless-stopped
 
 volumes:
-  backend_data:
+  pgdata:
+  caddy_data:
+  caddy_config:

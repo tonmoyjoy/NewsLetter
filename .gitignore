@@ -1,16 +1,32 @@
+# Secrets
+.env
+backend/.env
+frontend/.env
+*.pem
+
 # Python
 __pycache__/
 *.pyc
+.venv/
+venv/
 backend/.venv/
-backend/newsletter.db
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.db
+*.db-*
 
 # Node
 frontend/node_modules/
 frontend/.next/
+*.tsbuildinfo
 
-# Env
-backend/.env
-frontend/.env
+# Ops
+backups/
 
-# OS
+# OS / editors
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/

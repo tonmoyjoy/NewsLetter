@@ -1,99 +1,85 @@
-from fastapi import FastAPI, Depends
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response, RedirectResponse
-from sqlalchemy.orm import Session
-from urllib.parse import unquote
-import base64
+from fastapi.responses import JSONResponse
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from sqlalchemy import text
 
 from app.core.config import settings
-from app.db import Base, engine, get_db
-from app.models.article import Article
-from app.models.user import User
-from app.models.preference import Preference
-from app.models.subscriber import Subscriber
-from app.models.newsletter import Newsletter, NewsletterDelivery
-from app.models.stripe_subscription import StripeSubscription
-from app.routes.articles import router as articles_router
-from app.routes.subscribers import router as subscribers_router
-from app.routes.newsletters import router as newsletters_router
-from app.routes.analytics import router as analytics_router
-from app.routes.stripe import router as stripe_router
-from app.services.scheduler import start_scheduler
-from app.services.pipeline import ingest_articles, process_articles, send_issue_to_subscribers
-from app.services.email_service import send_email
+from app.core.logging import RequestContextMiddleware, configure_logging
+from app.core.ratelimit import limiter
+from app.db import engine
+from app.routes import admin, billing, public, tracking
 
-Base.metadata.create_all(bind=engine)
+log = logging.getLogger("app")
 
-app = FastAPI(title="AI Newsletter Platform", version="1.0.0")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[settings.FRONTEND_BASE_URL, "http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-app.include_router(articles_router)
-app.include_router(subscribers_router)
-app.include_router(newsletters_router)
-app.include_router(analytics_router)
-app.include_router(stripe_router)
-
-PIXEL_BYTES = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO4K3N4AAAAASUVORK5CYII="
-)
-
-@app.on_event("startup")
-def _startup():
-    start_scheduler()
-
-@app.get("/")
-def root():
-    return {"status": "ok", "name": "AI Newsletter Platform"}
-
-@app.get("/health")
-def health():
-    return {"status": "healthy"}
-
-@app.post("/api/bootstrap")
-def bootstrap(db: Session = Depends(get_db)):
-    ingest = ingest_articles(db)
-    processed = process_articles(db)
-    return {"ingest": ingest, "processed": processed}
-
-@app.post("/api/send-test/{subscriber_email}")
-def send_test(subscriber_email: str, db: Session = Depends(get_db)):
-    issue = send_issue_to_subscribers(db, issue_type="daily", limit=5)
-    return issue
-
-@app.get("/t/open/{newsletter_id}.png")
-def track_open(newsletter_id: int, email: str, db: Session = Depends(get_db)):
-    delivery = (
-        db.query(NewsletterDelivery)
-        .filter(NewsletterDelivery.newsletter_id == newsletter_id)
-        .filter(NewsletterDelivery.subscriber_email == email)
-        .order_by(NewsletterDelivery.id.desc())
-        .first()
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    configure_logging()
+    log.info(
+        "Starting %s env=%s gemini=%s email=%s billing=%s",
+        settings.SITE_NAME,
+        settings.ENV,
+        settings.gemini_enabled,
+        "live" if settings.email_enabled else "dry-run",
+        settings.billing_enabled,
     )
-    if delivery:
-        delivery.opened = 1
-        db.commit()
+    yield
 
-    return Response(content=PIXEL_BYTES, media_type="image/png", headers={"Cache-Control": "no-store"})
 
-@app.get("/t/click")
-def track_click(url: str, newsletter_id: int | None = None, email: str | None = None, db: Session = Depends(get_db)):
-    decoded = unquote(url)
-    if newsletter_id and email:
-        delivery = (
-            db.query(NewsletterDelivery)
-            .filter(NewsletterDelivery.newsletter_id == newsletter_id)
-            .filter(NewsletterDelivery.subscriber_email == email)
-            .order_by(NewsletterDelivery.id.desc())
-            .first()
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title=f"{settings.SITE_NAME} API",
+        version="2.0.0",
+        lifespan=lifespan,
+        docs_url=None if settings.is_production else "/docs",
+        redoc_url=None,
+        openapi_url=None if settings.is_production else "/openapi.json",
+    )
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+    # Same-origin in production (Caddy) and dev (Next.js rewrites); CORS only for local tools.
+    if not settings.is_production:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT"],
+            allow_headers=["Content-Type", "Authorization"],
         )
-        if delivery:
-            delivery.clicked = 1
-            db.commit()
-    return RedirectResponse(decoded, status_code=302)
+    app.add_middleware(RequestContextMiddleware)
+
+    @app.exception_handler(Exception)
+    async def _unhandled(request: Request, exc: Exception):
+        log.exception("Unhandled error on %s %s", request.method, request.url.path)
+        return JSONResponse({"detail": "Internal server error"}, status_code=500)
+
+    @app.get("/health", include_in_schema=False)
+    def health():
+        return {"status": "ok"}
+
+    @app.get("/health/ready", include_in_schema=False)
+    def ready():
+        try:
+            with engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+        except Exception:
+            return JSONResponse({"status": "db_unavailable"}, status_code=503)
+        return {"status": "ready"}
+
+    app.include_router(public.router)
+    app.include_router(billing.router)
+    app.include_router(tracking.router)
+    app.include_router(admin.auth_router)
+    app.include_router(admin.router)
+    return app
+
+
+app = create_app()
